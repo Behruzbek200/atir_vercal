@@ -10,6 +10,7 @@ from datetime import datetime
 from flask import Flask, request
 import telebot
 from telebot import types
+from deep_translator import GoogleTranslator
 
 # ================= 4 TA ENVIRONMENT O'ZGARUVCHI =================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
@@ -54,13 +55,21 @@ LANG_NAMES = {
     "tj": "🇹🇯 Тоҷикӣ"
 }
 
+TRANSLATOR_CODES = {
+    "uz": "uz",
+    "ru": "ru",
+    "en": "en",
+    "kz": "kk",
+    "tj": "tg"
+}
+
 TEXTS = {
     "uz": {
         "choose_lang": "🌐 <b>Tilni tanlang:</b>",
+        "lang_changed": "✅ Til o'zgartirildi: <b>🇺🇿 O'zbekcha</b>",
         "welcome": (
-            "╭─────────────────────╮\n"
             "✨ <b>DO'KONIMIZGA XUSH KELIBSIZ!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "💎 O'zingizga mos eksklyuziv mahsulotlarni tanlang va oson buyurtma bering:"
         ),
         "btn_catalog": "📂 Katalog",
@@ -81,17 +90,16 @@ TEXTS = {
         "wish_empty": "💔 <b>Sevimlilar ro'yxatingiz bo'sh.</b>\n\nKatalogdan yoqqan mahsulotlaringizni ❤️ tugmasi orqali saqlab qo'yishingiz mumkin.",
         "wish_title": "❤️ <b>Sizning sevimli mahsulotlaringiz:</b>\n\n<i>Ko'rish va buyurtma berish uchun mahsulot ustiga bosing:</i>",
         "action_prompt": (
-            "╭─────────────────────╮\n"
             "✨ <b>{name}</b>\n"
             "💰 Narxi: <b>{price:,} so'm</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "👇 Qanday davom etamiz?"
         ),
         "btn_add_cart": "🛒 Savatga qo'shish",
         "btn_buy_now": "⚡ Hoziroq buyurtma berish",
         "added_to_cart": "✅ {name} savatga qo'shildi!",
         "cart_empty": "🛒 <b>Savatingiz hozircha bo'sh.</b>",
-        "cart_title": "🛒 <b>SIZNING SAVATINGIZ:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "cart_title": "🛒 <b>SIZNING SAVATINGIZ:</b>\n━━━━━━━━━━━━━━━\n",
         "total": "💰 <b>JAMI SUMMA:</b> <code>{total:,} so'm</code>",
         "btn_checkout": "✅ Buyurtma berish",
         "btn_clear_cart": "🗑 Savatni tozalash",
@@ -106,15 +114,14 @@ TEXTS = {
         "ask_address": "📍 <b>Yetkazib berish manzilini yozing yoki lokatsiya yuboring:</b>",
         "btn_share_loc": "📍 Lokatsiya yuboring",
         "order_success": (
-            "╭─────────────────────╮\n"
             "🎉 <b>BUYURTMANGIZ QABUL QILINDI!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "🆔 Buyurtma raqami: <b>#{oid}</b>\n"
             "💰 Jami summa: <b>{total:,} so'm</b>\n\n"
             "✨ Tez orada operatorimiz siz bilan bog'lanadi!"
         ),
         "no_orders": "📦 Sizda hali buyurtmalar mavjud emas.",
-        "your_orders": "📦 <b>SIZNING BUYURTMALARINGIZ:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "your_orders": "📦 <b>SIZNING BUYURTMALARINGIZ:</b>\n━━━━━━━━━━━━━━━\n",
         "search_prompt": "🔍 <b>Qidirayotgan mahsulot nomini yozing:</b>",
         "search_not_found": "😔 Hech narsa topilmadi.",
         "btn_back": "⬅️ Orqaga",
@@ -127,10 +134,10 @@ TEXTS = {
     },
     "ru": {
         "choose_lang": "🌐 <b>Выберите язык:</b>",
+        "lang_changed": "✅ Язык изменен: <b>🇷🇺 Русский</b>",
         "welcome": (
-            "╭─────────────────────╮\n"
             "✨ <b>ДОБРО ПОЖАЛОВАТЬ В МАГАЗИН!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "💎 Выберите эксклюзивные товары и оформите заказ:"
         ),
         "btn_catalog": "📂 Каталог",
@@ -151,17 +158,16 @@ TEXTS = {
         "wish_empty": "💔 <b>Ваш список избранного пуст.</b>\n\nСохраняйте понравившиеся товары нажатием на ❤️ в каталоге.",
         "wish_title": "❤️ <b>Ваши избранные товары:</b>\n\n<i>Нажмите на товар для просмотра и заказа:</i>",
         "action_prompt": (
-            "╭─────────────────────╮\n"
             "✨ <b>{name}</b>\n"
             "💰 Цена: <b>{price:,} сум</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "👇 Выберите действие:"
         ),
         "btn_add_cart": "🛒 Добавить в корзину",
         "btn_buy_now": "⚡ Заказать сейчас",
         "added_to_cart": "✅ {name} добавлен в корзину!",
         "cart_empty": "🛒 <b>Ваша корзина пуста.</b>",
-        "cart_title": "🛒 <b>ВАША КОРЗИНА:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "cart_title": "🛒 <b>ВАША КОРЗИНА:</b>\n━━━━━━━━━━━━━━━\n",
         "total": "💰 <b>ИТОГО:</b> <code>{total:,} сум</code>",
         "btn_checkout": "✅ Оформить заказ",
         "btn_clear_cart": "🗑 Очистить корзину",
@@ -176,15 +182,14 @@ TEXTS = {
         "ask_address": "📍 <b>Введите адрес доставки или отправьте геолокацию:</b>",
         "btn_share_loc": "📍 Отправить геолокацию",
         "order_success": (
-            "╭─────────────────────╮\n"
             "🎉 <b>ВАШ ЗАКАЗ ПРИНЯТ!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "🆔 Номер заказа: <b>#{oid}</b>\n"
             "💰 Итого: <b>{total:,} сум</b>\n\n"
             "✨ Наш оператор скоро свяжется с вами!"
         ),
         "no_orders": "📦 У вас пока нет заказов.",
-        "your_orders": "📦 <b>ВАШИ ЗАКАЗЫ:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "your_orders": "📦 <b>ВАШИ ЗАКАЗЫ:</b>\n━━━━━━━━━━━━━━━\n",
         "search_prompt": "🔍 <b>Введите название товара:</b>",
         "search_not_found": "😔 Ничего не найдено.",
         "btn_back": "⬅️ Назад",
@@ -197,10 +202,10 @@ TEXTS = {
     },
     "en": {
         "choose_lang": "🌐 <b>Choose your language:</b>",
+        "lang_changed": "✅ Language changed: <b>🇬🇧 English</b>",
         "welcome": (
-            "╭─────────────────────╮\n"
             "✨ <b>WELCOME TO OUR STORE!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "💎 Explore exclusive products and order easily:"
         ),
         "btn_catalog": "📂 Catalog",
@@ -221,17 +226,16 @@ TEXTS = {
         "wish_empty": "💔 <b>Your Wishlist is empty.</b>\n\nSave your favorite items using the ❤️ button.",
         "wish_title": "❤️ <b>Your Wishlist:</b>\n\n<i>Tap an item to view and order:</i>",
         "action_prompt": (
-            "╭─────────────────────╮\n"
             "✨ <b>{name}</b>\n"
             "💰 Price: <b>{price:,} UZS</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "👇 Choose an action:"
         ),
         "btn_add_cart": "🛒 Add to Cart",
         "btn_buy_now": "⚡ Order Now",
         "added_to_cart": "✅ {name} added to cart!",
         "cart_empty": "🛒 <b>Your cart is empty.</b>",
-        "cart_title": "🛒 <b>YOUR CART:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "cart_title": "🛒 <b>YOUR CART:</b>\n━━━━━━━━━━━━━━━\n",
         "total": "💰 <b>TOTAL:</b> <code>{total:,} UZS</code>",
         "btn_checkout": "✅ Checkout",
         "btn_clear_cart": "🗑 Clear Cart",
@@ -246,15 +250,14 @@ TEXTS = {
         "ask_address": "📍 <b>Enter delivery address or send location:</b>",
         "btn_share_loc": "📍 Send Location",
         "order_success": (
-            "╭─────────────────────╮\n"
             "🎉 <b>ORDER CONFIRMED!</b>\n"
-            "╰─────────────────────╯\n\n"
+            "━━━━━━━━━━━━━━━\n"
             "🆔 Order ID: <b>#{oid}</b>\n"
             "💰 Total: <b>{total:,} UZS</b>\n\n"
             "✨ Our manager will contact you shortly!"
         ),
         "no_orders": "📦 You have no orders yet.",
-        "your_orders": "📦 <b>YOUR ORDERS:</b>\n━━━━━━━━━━━━━━━━━━\n",
+        "your_orders": "📦 <b>YOUR ORDERS:</b>\n━━━━━━━━━━━━━━━\n",
         "search_prompt": "🔍 <b>Enter product name:</b>",
         "search_not_found": "😔 Nothing found.",
         "btn_back": "⬅️ Back",
@@ -264,11 +267,122 @@ TEXTS = {
         "status_confirmed": "✅ Confirmed",
         "status_delivered": "🚚 Delivered",
         "status_cancelled": "❌ Cancelled"
+    },
+    "kz": {
+        "choose_lang": "🌐 <b>Тілді таңдаңыз:</b>",
+        "lang_changed": "✅ Тіл өзгертілді: <b>🇰🇿 Қазақша</b>",
+        "welcome": (
+            "✨ <b>ДҮКЕНІМІЗГЕ ҚОШ КЕЛДІҢІЗ!</b>\n"
+            "━━━━━━━━━━━━━━━\n"
+            "💎 Эксклюзивті өнімдерді таңдап, оңай тапсырыс беріңіз:"
+        ),
+        "btn_catalog": "📂 Каталог",
+        "btn_search": "🔍 Іздеу",
+        "btn_cart": "🛒 Себет",
+        "btn_wishlist": "❤️ Таңдаулылар",
+        "btn_orders": "📦 Тапсырыстарым",
+        "btn_lang": "🌐 Тіл",
+        "btn_info": "☎️ Байланыс",
+        "choose_cat": "📂 <b>Санатты таңдаңыз:</b>",
+        "no_cats": "😔 Санаттар әлі жоқ.",
+        "no_products": "😔 Бұл бөлімде тауарлар жоқ.",
+        "price_btn": "💎 Бағасы: {price:,} сум — Сатып алу / Себет",
+        "wish_add": "🤍 Таңдаулыларға қосу",
+        "wish_added": "❤️ Таңдаулыларда (Өшіру)",
+        "wish_toast_add": "❤️ Таңдаулыларға сақталды!",
+        "wish_toast_rem": "💔 Таңдаулылардан өшірілді.",
+        "wish_empty": "💔 <b>Таңдаулылар тізімі бос.</b>",
+        "wish_title": "❤️ <b>Таңдаулы тауарларыңыз:</b>",
+        "action_prompt": "✨ <b>{name}</b>\n💰 Бағасы: <b>{price:,} сум</b>\n━━━━━━━━━━━━━━━\n👇 Әрекетті таңдаңыз:",
+        "btn_add_cart": "🛒 Себетке қосу",
+        "btn_buy_now": "⚡ Қазір тапсырыс беру",
+        "added_to_cart": "✅ {name} себетке қосылды!",
+        "cart_empty": "🛒 <b>Себетіңіз бос.</b>",
+        "cart_title": "🛒 <b>СІЗДІҢ СЕБЕТІҢІЗ:</b>\n━━━━━━━━━━━━━━━\n",
+        "total": "💰 <b>БАРЛЫҒЫ:</b> <code>{total:,} сум</code>",
+        "btn_checkout": "✅ Тапсырыс беру",
+        "btn_clear_cart": "🗑 Себетті тазалау",
+        "cart_cleared": "🗑 Себет тазаланды.",
+        "ask_promo": "🎟 <b>Промо-кодыңыз бар ма?</b>",
+        "btn_skip": "⏭ Өткізіп жіберу",
+        "promo_applied": "✅ Промо-код қолданылды! Жеңілдік: <b>{disc}%</b>",
+        "promo_invalid": "❌ Қате промо-код.",
+        "ask_name": "👤 <b>Атыңызды енгізіңіз:</b>",
+        "ask_phone": "📞 <b>Телефон нөміріңізді жіберіңіз:</b>",
+        "btn_share_phone": "📲 Нөмірді жіберу",
+        "ask_address": "📍 <b>Мекенжайды жазыңыз немесе локация жіберіңіз:</b>",
+        "btn_share_loc": "📍 Локация жіберу",
+        "order_success": "🎉 <b>ТАПСЫРЫСЫҢЫЗ ҚАБЫЛДАНДЫ!</b>\n━━━━━━━━━━━━━━━\n🆔 Тапсырыс: <b>#{oid}</b>\n💰 Сомасы: <b>{total:,} сум</b>",
+        "no_orders": "📦 Тапсырыстарыңыз жоқ.",
+        "your_orders": "📦 <b>ТАПСЫРЫСТАРЫҢЫЗ:</b>\n━━━━━━━━━━━━━━━\n",
+        "search_prompt": "🔍 <b>Тауар атауын жазыңыз:</b>",
+        "search_not_found": "😔 Ештеңе табылмады.",
+        "btn_back": "⬅️ Артқа",
+        "btn_cancel": "❌ Бас тарту",
+        "cancelled": "❌ Әрекет тоқтатылды.",
+        "status_new": "🕒 Күтілуде",
+        "status_confirmed": "✅ Расталды",
+        "status_delivered": "🚚 Жеткізілді",
+        "status_cancelled": "❌ Бас тартылды"
+    },
+    "tj": {
+        "choose_lang": "🌐 <b>Забонро интихоб кунед:</b>",
+        "lang_changed": "✅ Забон иваз шуд: <b>🇹🇯 Тоҷикӣ</b>",
+        "welcome": (
+            "✨ <b>БА МАҒОЗАИ МО ХУШ ОМАДЕД!</b>\n"
+            "━━━━━━━━━━━━━━━\n"
+            "💎 Маҳсулоти беҳтаринро интихоб кунед ва фармоиш диҳед:"
+        ),
+        "btn_catalog": "📂 Каталог",
+        "btn_search": "🔍 Ҷустуҷӯ",
+        "btn_cart": "🛒 Сабад",
+        "btn_wishlist": "❤️ Дӯстдоштаҳо",
+        "btn_orders": "📦 Фармоишҳоям",
+        "btn_lang": "🌐 Забон",
+        "btn_info": "☎️ Тамос",
+        "choose_cat": "📂 <b>Категорияро интихоб кунед:</b>",
+        "no_cats": "😔 Категорияҳо нестанд.",
+        "no_products": "😔 Дар ин бахш маҳсулот нест.",
+        "price_btn": "💎 Нарх: {price:,} сум — Харид / Сабад",
+        "wish_add": "🤍 Ба дӯстдоштаҳо",
+        "wish_added": "❤️ Дар дӯстдоштаҳо (Нест кардан)",
+        "wish_toast_add": "❤️ Ба дӯстдоштаҳо илова шуд!",
+        "wish_toast_rem": "💔 Аз дӯстдоштаҳо хориҷ шуд.",
+        "wish_empty": "💔 <b>Рӯйхати дӯстдоштаҳо холӣ аст.</b>",
+        "wish_title": "❤️ <b>Маҳсулоти дӯстдоштаи шумо:</b>",
+        "action_prompt": "✨ <b>{name}</b>\n💰 Нарх: <b>{price:,} сум</b>\n━━━━━━━━━━━━━━━\n👇 Амалро интихоб кунед:",
+        "btn_add_cart": "🛒 Ба сабад",
+        "btn_buy_now": "⚡ Ҳозир фармоиш додан",
+        "added_to_cart": "✅ {name} ба сабад илова шуд!",
+        "cart_empty": "🛒 <b>Сабади шумо холӣ аст.</b>",
+        "cart_title": "🛒 <b>САБАДИ ШУМО:</b>\n━━━━━━━━━━━━━━━\n",
+        "total": "💰 <b>ҲАМАГӢ:</b> <code>{total:,} сум</code>",
+        "btn_checkout": "✅ Фармоиш додан",
+        "btn_clear_cart": "🗑 Тоза кардани сабад",
+        "cart_cleared": "🗑 Сабад тоза шуд.",
+        "ask_promo": "🎟 <b>Промо-код доред?</b>",
+        "btn_skip": "⏭ Гузаштан",
+        "promo_applied": "✅ Промо-код қабул шуд! Тахфиф: <b>{disc}%</b>",
+        "promo_invalid": "❌ Промо-коди нодуруст.",
+        "ask_name": "👤 <b>Номи худро нависед:</b>",
+        "ask_phone": "📞 <b>Рақами телефони худро фиристед:</b>",
+        "btn_share_phone": "📲 Фиристодани рақам",
+        "ask_address": "📍 <b>Суроғаро нависед ё локатсия фиристед:</b>",
+        "btn_share_loc": "📍 Фиристодани локатсия",
+        "order_success": "🎉 <b>ФАРМОИШИ ШУМО ҚАБУЛ ШУД!</b>\n━━━━━━━━━━━━━━━\n🆔 Рақам: <b>#{oid}</b>\n💰 Ҳамагӣ: <b>{total:,} сум</b>",
+        "no_orders": "📦 Шумо ҳоло фармоиш надоред.",
+        "your_orders": "📦 <b>ФАРМОИШҲОИ ШУМО:</b>\n━━━━━━━━━━━━━━━\n",
+        "search_prompt": "🔍 <b>Номи маҳсулотро нависед:</b>",
+        "search_not_found": "😔 Ҳеҷ чиз ёфт нашуд.",
+        "btn_back": "⬅️ Ба қафо",
+        "btn_cancel": "❌ Бекор кардан",
+        "cancelled": "❌ Амал бекор карда шуд.",
+        "status_new": "🕒 Дар интизорӣ",
+        "status_confirmed": "✅ Тасдиқ шуд",
+        "status_delivered": "🚚 Расонида шуд",
+        "status_cancelled": "❌ Бекор шуд"
     }
 }
-
-TEXTS["kz"] = {**TEXTS["ru"], "choose_lang": "🌐 <b>Тілді таңдаңыз:</b>", "btn_catalog": "📂 Каталог", "btn_search": "🔍 Іздеу", "btn_cart": "🛒 Себет", "btn_wishlist": "❤️ Таңдаулылар", "btn_orders": "📦 Тапсырыстарым", "btn_lang": "🌐 Тіл", "btn_info": "☎️ Байланыс", "price_btn": "💎 Бағасы: {price:,} сум — Сатып алу / Себет", "btn_add_cart": "🛒 Себетке қосу", "btn_buy_now": "⚡ Қазір тапсырыс беру", "wish_add": "🤍 Таңдаулыларға қосу", "wish_added": "❤️ Таңдаулыларда (Өшіру)"}
-TEXTS["tj"] = {**TEXTS["ru"], "choose_lang": "🌐 <b>Забонро интихоб кунед:</b>", "btn_catalog": "📂 Каталог", "btn_search": "🔍 Ҷустуҷӯ", "btn_cart": "🛒 Сабад", "btn_wishlist": "❤️ Дӯстдоштаҳо", "btn_orders": "📦 Фармоишҳоям", "btn_lang": "🌐 Забон", "btn_info": "☎️ Тамос", "price_btn": "💎 Нарх: {price:,} сум — Харид / Сабад", "btn_add_cart": "🛒 Ба сабад", "btn_buy_now": "⚡ Ҳозир фармоиш додан", "wish_add": "🤍 Ба дӯстдоштаҳо", "wish_added": "❤️ Дар дӯстдоштаҳо (Нест кардан)"}
 
 
 # ================= MA'LUMOTLAR BAZASI =================
@@ -354,17 +468,53 @@ def init_db():
         value TEXT
     )""")
 
+    c.execute("""CREATE TABLE IF NOT EXISTS trans_cache (
+        src_text TEXT,
+        target_lang TEXT,
+        translated TEXT,
+        PRIMARY KEY (src_text, target_lang)
+    )""")
+
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('receiver_email', ?)", (DEFAULT_RECEIVER_EMAIL,))
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('gmail_enabled', '1')")
-    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('active_langs', 'uz,ru,en')")
+    c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('active_langs', 'uz,ru,en,kz,tj')")
     c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('shop_info', ?)",
-              ("╭─────────────────────╮\n🏪 <b>ONLINE STORE</b>\n╰─────────────────────╯\n\n📍 <b>Manzil:</b> Toshkent shahri\n⏰ <b>Ish vaqti:</b> 09:00 - 22:00\n🚚 O'zbekiston bo'ylab yetkazib berish!\n👨‍💼 <b>Menejer:</b> @admin",))
+              ("🏪 <b>ONLINE STORE</b>\n━━━━━━━━━━━━━━━\n📍 <b>Manzil:</b> Toshkent shahri\n⏰ <b>Ish vaqti:</b> 09:00 - 22:00\n🚚 O'zbekiston bo'ylab yetkazib berish!\n👨‍💼 <b>Menejer:</b> @admin",))
 
     for sid in SUPER_ADMIN_IDS:
         c.execute("INSERT OR IGNORE INTO admins (user_id, username, added_by) VALUES (?, 'SuperAdmin', 0)", (sid,))
 
     conn.commit()
     conn.close()
+
+
+# ================= AVTOMATIK TARJIMON (KESH BILAN) =================
+def auto_tr(text, lang):
+    if not text or lang == "uz":
+        return text
+    target = TRANSLATOR_CODES.get(lang, lang)
+    conn = db_connect()
+    row = conn.execute(
+        "SELECT translated FROM trans_cache WHERE src_text=? AND target_lang=?",
+        (text, target)
+    ).fetchone()
+    if row:
+        conn.close()
+        return row["translated"]
+    try:
+        translated = GoogleTranslator(source="auto", target=target).translate(text)
+        if translated:
+            conn.execute(
+                "INSERT OR REPLACE INTO trans_cache (src_text, target_lang, translated) VALUES (?, ?, ?)",
+                (text, target, translated)
+            )
+            conn.commit()
+            conn.close()
+            return translated
+    except Exception as e:
+        print(f"[TARJIMA XATO]: {e}")
+    conn.close()
+    return text
 
 
 def get_setting(key, default=""):
@@ -490,7 +640,7 @@ def main_menu_kb(user_id):
 
 
 def lang_inline_kb():
-    active = get_setting("active_langs", "uz,ru,en").split(",")
+    active = get_setting("active_langs", "uz,ru,en,kz,tj").split(",")
     kb = types.InlineKeyboardMarkup(row_width=2)
     btns = [types.InlineKeyboardButton(LANG_NAMES[code], callback_data=f"setlang_{code}")
             for code in active if code in LANG_NAMES]
@@ -563,9 +713,13 @@ def cb_set_lang(call):
     conn.execute("UPDATE users SET lang=? WHERE user_id=?", (code, uid))
     conn.commit()
     conn.close()
+
     bot.answer_callback_query(call.id, "✅")
-    bot.delete_message(uid, call.message.message_id)
-    bot.send_message(uid, t(uid, "welcome"), reply_markup=main_menu_kb(uid))
+    try:
+        bot.delete_message(uid, call.message.message_id)
+    except Exception:
+        pass
+    bot.send_message(uid, f"{t(uid, 'lang_changed')}\n\n{t(uid, 'welcome')}", reply_markup=main_menu_kb(uid))
 
 
 # ================= BEKOR QILISH HANDLERI =================
@@ -589,7 +743,7 @@ def cmd_admin(message):
         return
     user_states.pop(uid, None)
     temp_data.pop(uid, None)
-    bot.send_message(uid, "╭─────────────────────╮\n⚙️ <b>ADMIN BOSHQARUV PANELI</b>\n╰─────────────────────╯", reply_markup=admin_menu_kb())
+    bot.send_message(uid, "⚙️ <b>ADMIN BOSHQARUV PANELI</b>\n━━━━━━━━━━━━━━━", reply_markup=admin_menu_kb())
 
 
 @bot.message_handler(func=lambda m: m.text == "🏠 User menyuga qaytish" and is_admin(m.from_user.id))
@@ -620,7 +774,7 @@ def adm_cats_menu(message):
 def adm_cat_add_prompt(call):
     uid = call.from_user.id
     user_states[uid] = "adm_cat_names"
-    bot.send_message(uid, "📂 Kategoriya nomini yozing (3 tilda yozish uchun <code>|</code> bilan ajrating):\nNamuna: <code>Yangi to'plam | Новая коллекция | New Collection</code>", reply_markup=admin_cancel_kb())
+    bot.send_message(uid, "📂 Kategoriya nomini yozing:\n<i>(Boshqa tillarga avtomatik tarjima qilinadi)</i>", reply_markup=admin_cancel_kb())
 
 
 @bot.message_handler(func=lambda m: user_states.get(m.from_user.id) == "adm_cat_names" and m.text not in ADMIN_MENU_BUTTONS and is_admin(m.from_user.id))
@@ -628,8 +782,8 @@ def adm_save_cat(message):
     uid = message.from_user.id
     parts = [p.strip() for p in message.text.split("|")]
     uz = parts[0]
-    ru = parts[1] if len(parts) > 1 else uz
-    en = parts[2] if len(parts) > 2 else uz
+    ru = parts[1] if len(parts) > 1 else auto_tr(uz, "ru")
+    en = parts[2] if len(parts) > 2 else auto_tr(uz, "en")
 
     conn = db_connect()
     conn.execute("INSERT INTO categories (name_uz, name_ru, name_en) VALUES (?, ?, ?)", (uz, ru, en))
@@ -661,7 +815,7 @@ def adm_cat_edit_prompt(call):
     uid = call.from_user.id
     temp_data[uid] = {"edit_cat_id": int(call.data.split("_")[2])}
     user_states[uid] = "adm_cat_edit_save"
-    bot.send_message(uid, "✏️ Yangi nomini yozing (<code>UZ | RU | EN</code>):", reply_markup=admin_cancel_kb())
+    bot.send_message(uid, "✏️ Kategoriya yangi nomini yozing:", reply_markup=admin_cancel_kb())
 
 
 @bot.message_handler(func=lambda m: user_states.get(m.from_user.id) == "adm_cat_edit_save" and m.text not in ADMIN_MENU_BUTTONS and is_admin(m.from_user.id))
@@ -670,8 +824,8 @@ def adm_cat_edit_save(message):
     cid = temp_data[uid]["edit_cat_id"]
     parts = [p.strip() for p in message.text.split("|")]
     uz = parts[0]
-    ru = parts[1] if len(parts) > 1 else uz
-    en = parts[2] if len(parts) > 2 else uz
+    ru = parts[1] if len(parts) > 1 else auto_tr(uz, "ru")
+    en = parts[2] if len(parts) > 2 else auto_tr(uz, "en")
 
     conn = db_connect()
     conn.execute("UPDATE categories SET name_uz=?, name_ru=?, name_en=? WHERE id=?", (uz, ru, en, cid))
@@ -920,9 +1074,9 @@ def adm_save_admin_username(message):
     conn.close()
     user_states.pop(uid, None)
 
-    bot.send_message(uid, f"✅ <b>@{uname}</b> muvaffaqiyatli admin qilib qo'shildi! Endi unga ham barcha buyurtmalar va admin panel ochiladi.", reply_markup=admin_menu_kb())
+    bot.send_message(uid, f"✅ <b>@{uname}</b> muvaffaqiyatli admin qilib qo'shildi!", reply_markup=admin_menu_kb())
     try:
-        bot.send_message(new_admin_id, "🎉 <b>Siz botga Admin etib tayinlandingiz!</b>\n\nAdmin panelni ochish uchun <code>/admin</code> buyrug'ini bosing yoki pastdagi <b>⚙️ Admin Panel</b> tugmasidan foydalaning.", reply_markup=main_menu_kb(new_admin_id))
+        bot.send_message(new_admin_id, "🎉 <b>Siz botga Admin etib tayinlandingiz!</b>\n\nAdmin panelni ochish uchun <code>/admin</code> buyrug'ini bosing.", reply_markup=main_menu_kb(new_admin_id))
     except Exception:
         pass
 
@@ -1097,7 +1251,7 @@ def adm_save_gmail(message):
 def adm_langs(message):
     uid = message.from_user.id
     user_states.pop(uid, None)
-    active = get_setting("active_langs", "uz,ru,en").split(",")
+    active = get_setting("active_langs", "uz,ru,en,kz,tj").split(",")
     kb = types.InlineKeyboardMarkup(row_width=2)
     for code, label in LANG_NAMES.items():
         mark = "✅" if code in active else "❌"
@@ -1108,7 +1262,7 @@ def adm_langs(message):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("toglang_") and is_admin(c.from_user.id))
 def cb_toggle_lang(call):
     code = call.data.split("_")[1]
-    active = [x for x in get_setting("active_langs", "uz,ru,en").split(",") if x]
+    active = [x for x in get_setting("active_langs", "uz,ru,en,kz,tj").split(",") if x]
     if code in active and len(active) > 1:
         active.remove(code)
     elif code not in active:
@@ -1178,9 +1332,8 @@ def adm_stats(message):
 
     bot.send_message(
         uid,
-        f"╭─────────────────────╮\n"
         f"📊 <b>BOT STATISTIKASI</b>\n"
-        f"╰─────────────────────╯\n\n"
+        f"━━━━━━━━━━━━━━━\n"
         f"👥 Foydalanuvchilar: <b>{u_cnt}</b> ta\n"
         f"🛍 Mahsulotlar soni: <b>{p_cnt}</b> ta\n"
         f"📦 Jami buyurtmalar: <b>{o_cnt}</b> ta\n"
@@ -1220,17 +1373,27 @@ def handle_lang_btn(message):
 
 @bot.message_handler(func=lambda m: m.text in [TEXTS[l]["btn_info"] for l in TEXTS])
 def handle_info_btn(message):
-    bot.send_message(message.from_user.id, get_setting("shop_info"))
+    uid = message.from_user.id
+    lang = get_user_lang(uid)
+    raw_info = get_setting("shop_info")
+    bot.send_message(uid, auto_tr(raw_info, lang))
+
+
+def get_cat_display_name(cat_row, lang):
+    if lang == "ru" and cat_row["name_ru"] and cat_row["name_ru"] != cat_row["name_uz"]:
+        return cat_row["name_ru"]
+    if lang == "en" and cat_row["name_en"] and cat_row["name_en"] != cat_row["name_uz"]:
+        return cat_row["name_en"]
+    return auto_tr(cat_row["name_uz"], lang)
 
 
 @bot.message_handler(func=lambda m: m.text in [TEXTS[l]["btn_catalog"] for l in TEXTS])
 def handle_catalog(message):
     uid = message.from_user.id
     lang = get_user_lang(uid)
-    col = f"name_{lang}" if lang in ("uz", "ru", "en") else "name_ru"
 
     conn = db_connect()
-    cats = conn.execute(f"SELECT id, {col} as cname FROM categories").fetchall()
+    cats = conn.execute("SELECT id, name_uz, name_ru, name_en FROM categories").fetchall()
     conn.close()
 
     if not cats:
@@ -1239,13 +1402,15 @@ def handle_catalog(message):
 
     kb = types.InlineKeyboardMarkup(row_width=1)
     for c in cats:
-        kb.add(types.InlineKeyboardButton(f"▫️ {c['cname']}", callback_data=f"cat_{c['id']}"))
+        cname = get_cat_display_name(c, lang)
+        kb.add(types.InlineKeyboardButton(f"▫️ {cname}", callback_data=f"cat_{c['id']}"))
     bot.send_message(uid, t(uid, "choose_cat"), reply_markup=kb)
 
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith("cat_"))
 def cb_show_category_products(call):
     uid = call.from_user.id
+    lang = get_user_lang(uid)
     cat_id = int(call.data.split("_")[1])
     conn = db_connect()
     products = conn.execute("SELECT id, name FROM products WHERE cat_id=? AND in_stock=1", (cat_id,)).fetchall()
@@ -1257,7 +1422,8 @@ def cb_show_category_products(call):
 
     kb = types.InlineKeyboardMarkup(row_width=1)
     for p in products:
-        kb.add(types.InlineKeyboardButton(f"✨ {p['name']}", callback_data=f"prod_{p['id']}"))
+        pname = auto_tr(p["name"], lang)
+        kb.add(types.InlineKeyboardButton(f"✨ {pname}", callback_data=f"prod_{p['id']}"))
     kb.add(types.InlineKeyboardButton(t(uid, "btn_back"), callback_data="back_cats"))
 
     try:
@@ -1271,13 +1437,13 @@ def cb_show_category_products(call):
 def cb_back_cats(call):
     uid = call.from_user.id
     lang = get_user_lang(uid)
-    col = f"name_{lang}" if lang in ("uz", "ru", "en") else "name_ru"
     conn = db_connect()
-    cats = conn.execute(f"SELECT id, {col} as cname FROM categories").fetchall()
+    cats = conn.execute("SELECT id, name_uz, name_ru, name_en FROM categories").fetchall()
     conn.close()
     kb = types.InlineKeyboardMarkup(row_width=1)
     for c in cats:
-        kb.add(types.InlineKeyboardButton(f"▫️ {c['cname']}", callback_data=f"cat_{c['id']}"))
+        cname = get_cat_display_name(c, lang)
+        kb.add(types.InlineKeyboardButton(f"▫️ {cname}", callback_data=f"cat_{c['id']}"))
     bot.edit_message_text(t(uid, "choose_cat"), uid, call.message.message_id, reply_markup=kb)
 
 
@@ -1296,6 +1462,7 @@ def build_product_keyboard(uid, prod):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("prod_"))
 def cb_show_product(call):
     uid = call.from_user.id
+    lang = get_user_lang(uid)
     pid = int(call.data.split("_")[1])
 
     conn = db_connect()
@@ -1306,11 +1473,13 @@ def cb_show_product(call):
         bot.answer_callback_query(call.id, "Topilmadi!")
         return
 
+    pname = auto_tr(prod["name"], lang)
+    pdesc = auto_tr(prod["description"], lang)
+
     caption = (
-        f"╭─────────────────────╮\n"
-        f"✨ <b>{prod['name']}</b>\n"
-        f"╰─────────────────────╯\n\n"
-        f"{prod['description']}"
+        f"✨ <b>{pname}</b>\n"
+        f"━━━━━━━━━━━━━━━\n"
+        f"{pdesc}"
     )
     kb = build_product_keyboard(uid, prod)
 
@@ -1356,6 +1525,7 @@ def cb_toggle_wishlist(call):
 @bot.message_handler(func=lambda m: m.text in [TEXTS[l]["btn_wishlist"] for l in TEXTS])
 def handle_wishlist_menu(message):
     uid = message.from_user.id
+    lang = get_user_lang(uid)
     conn = db_connect()
     items = conn.execute("""
         SELECT p.id, p.name
@@ -1371,8 +1541,9 @@ def handle_wishlist_menu(message):
 
     kb = types.InlineKeyboardMarkup(row_width=2)
     for it in items:
+        pname = auto_tr(it["name"], lang)
         kb.add(
-            types.InlineKeyboardButton(f"✨ {it['name']}", callback_data=f"prod_{it['id']}"),
+            types.InlineKeyboardButton(f"✨ {pname}", callback_data=f"prod_{it['id']}"),
             types.InlineKeyboardButton("🗑", callback_data=f"delwish_{it['id']}")
         )
     bot.send_message(uid, t(uid, "wish_title"), reply_markup=kb)
@@ -1381,6 +1552,7 @@ def handle_wishlist_menu(message):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("delwish_"))
 def cb_delete_from_wishlist(call):
     uid = call.from_user.id
+    lang = get_user_lang(uid)
     pid = int(call.data.split("_")[1])
     conn = db_connect()
     conn.execute("DELETE FROM wishlist WHERE user_id=? AND product_id=?", (uid, pid))
@@ -1399,8 +1571,9 @@ def cb_delete_from_wishlist(call):
 
     kb = types.InlineKeyboardMarkup(row_width=2)
     for it in items:
+        pname = auto_tr(it["name"], lang)
         kb.add(
-            types.InlineKeyboardButton(f"✨ {it['name']}", callback_data=f"prod_{it['id']}"),
+            types.InlineKeyboardButton(f"✨ {pname}", callback_data=f"prod_{it['id']}"),
             types.InlineKeyboardButton("🗑", callback_data=f"delwish_{it['id']}")
         )
     bot.edit_message_reply_markup(uid, call.message.message_id, reply_markup=kb)
@@ -1409,6 +1582,7 @@ def cb_delete_from_wishlist(call):
 @bot.callback_query_handler(func=lambda c: c.data.startswith("priceclick_"))
 def cb_price_clicked(call):
     uid = call.from_user.id
+    lang = get_user_lang(uid)
     pid = int(call.data.split("_")[1])
 
     conn = db_connect()
@@ -1417,6 +1591,7 @@ def cb_price_clicked(call):
     if not prod:
         return
 
+    pname = auto_tr(prod["name"], lang)
     kb = types.InlineKeyboardMarkup(row_width=1)
     kb.add(
         types.InlineKeyboardButton(t(uid, "btn_add_cart"), callback_data=f"addcart_{pid}"),
@@ -1424,12 +1599,13 @@ def cb_price_clicked(call):
         types.InlineKeyboardButton(t(uid, "btn_back"), callback_data=f"prod_{pid}")
     )
     bot.answer_callback_query(call.id)
-    bot.send_message(uid, t(uid, "action_prompt", name=prod["name"], price=prod["price"]), reply_markup=kb)
+    bot.send_message(uid, t(uid, "action_prompt", name=pname, price=prod["price"]), reply_markup=kb)
 
 
 @bot.callback_query_handler(func=lambda c: c.data.startswith("addcart_"))
 def cb_add_to_cart(call):
     uid = call.from_user.id
+    lang = get_user_lang(uid)
     pid = int(call.data.split("_")[1])
 
     conn = db_connect()
@@ -1446,7 +1622,8 @@ def cb_add_to_cart(call):
     conn.commit()
     conn.close()
 
-    bot.answer_callback_query(call.id, t(uid, "added_to_cart", name=prod["name"]), show_alert=True)
+    pname = auto_tr(prod["name"], lang)
+    bot.answer_callback_query(call.id, t(uid, "added_to_cart", name=pname), show_alert=True)
     bot.delete_message(uid, call.message.message_id)
 
 
@@ -1480,6 +1657,7 @@ def handle_cart(message):
 
 
 def show_cart(uid, edit_msg_id=None):
+    lang = get_user_lang(uid)
     conn = db_connect()
     items = conn.execute("""
         SELECT c.id, p.name, c.price, c.qty
@@ -1502,14 +1680,15 @@ def show_cart(uid, edit_msg_id=None):
     for idx, item in enumerate(items, 1):
         sub = item["price"] * item["qty"]
         total += sub
-        text += f"🔹 <b>{item['name']}</b>\n     {item['qty']} × {item['price']:,} = <b>{sub:,} so'm</b>\n"
+        pname = auto_tr(item["name"], lang)
+        text += f"🔹 <b>{pname}</b>\n     {item['qty']} × {item['price']:,} = <b>{sub:,} so'm</b>\n"
         kb.add(
             types.InlineKeyboardButton("➖", callback_data=f"cqty_dec_{item['id']}"),
-            types.InlineKeyboardButton(f"{item['name'][:14]} ({item['qty']})", callback_data="noop"),
+            types.InlineKeyboardButton(f"{pname[:14]} ({item['qty']})", callback_data="noop"),
             types.InlineKeyboardButton("➕", callback_data=f"cqty_inc_{item['id']}")
         )
 
-    text += "━━━━━━━━━━━━━━━━━━\n" + t(uid, "total", total=total)
+    text += "━━━━━━━━━━━━━━━\n" + t(uid, "total", total=total)
     kb.add(types.InlineKeyboardButton(t(uid, "btn_checkout"), callback_data="checkout_start"))
     kb.add(types.InlineKeyboardButton(t(uid, "btn_clear_cart"), callback_data="cart_clear"))
 
@@ -1671,9 +1850,8 @@ def step_order_finish(message):
     bot.send_message(uid, t(uid, "order_success", oid=oid, total=total), reply_markup=main_menu_kb(uid))
 
     admin_msg = (
-        f"╭─────────────────────╮\n"
         f"🆕 <b>YANGI BUYURTMA #{oid}</b>\n"
-        f"╰─────────────────────╯\n\n"
+        f"━━━━━━━━━━━━━━━\n"
         f"👤 <b>Mijoz ismi:</b> {data.get('name')}\n"
         f"🆔 <b>Telegram profil:</b> {tg_profile_link}\n"
         f"🔗 <b>Username:</b> {tg_username}\n"
@@ -1681,7 +1859,7 @@ def step_order_finish(message):
         f"📞 <b>Telefon:</b> <code>{data.get('phone')}</code>\n"
         f"🌐 <b>Til:</b> {LANG_NAMES.get(lang, lang)}\n"
         f"📍 <b>Manzil:</b> {addr}\n"
-        f"━━━━━━━━━━━━━━━━━━\n"
+        f"━━━━━━━━━━━━━━━\n"
         f"🛒 <b>Buyurtma tarkibi:</b>\n{items_str}\n\n"
         f"💰 <b>JAMI SUMMA: {total:,} so'm</b>"
     )
@@ -1730,7 +1908,7 @@ def handle_my_orders(message):
     text = t(uid, "your_orders")
     for o in orders:
         st_label = t(uid, f"status_{o['status']}")
-        text += f"🆔 <b>#{o['id']}</b> ({o['created_at']}) — {st_label}\n{o['items_text']}\n💰 <b>{o['total']:,} so'm</b>\n━━━━━━━━━━━━━━━━━━\n"
+        text += f"🆔 <b>#{o['id']}</b> ({o['created_at']}) — {st_label}\n{o['items_text']}\n💰 <b>{o['total']:,} so'm</b>\n━━━━━━━━━━━━━━━\n"
     bot.send_message(uid, text)
 
 
@@ -1744,6 +1922,7 @@ def handle_search_prompt(message):
 @bot.message_handler(func=lambda m: user_states.get(m.from_user.id) == "searching")
 def handle_search_query(message):
     uid = message.from_user.id
+    lang = get_user_lang(uid)
     user_states.pop(uid, None)
     q = f"%{message.text.strip()}%"
     conn = db_connect()
@@ -1756,7 +1935,8 @@ def handle_search_query(message):
 
     kb = types.InlineKeyboardMarkup(row_width=1)
     for p in prods:
-        kb.add(types.InlineKeyboardButton(f"✨ {p['name']}", callback_data=f"prod_{p['id']}"))
+        pname = auto_tr(p["name"], lang)
+        kb.add(types.InlineKeyboardButton(f"✨ {pname}", callback_data=f"prod_{p['id']}"))
     bot.send_message(uid, f"🔍 <b>{message.text}</b>:", reply_markup=kb)
 
 
